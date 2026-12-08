@@ -4,64 +4,75 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>캠퍼스 나우 · 한남대 건물별 실시간 상태 지도 (프로토타입)</title>
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <meta name="description" content="한남대학교 건물의 개방 상태, 행사 소음, 바로 참여 프로그램을 3D 캠퍼스 지도에서 확인하는 프로토타입" />
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&display=swap" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css" />
   <link rel="stylesheet" href="style.css" />
 </head>
-<body>
-  <header class="topbar">
-    <div class="brand">
-      <span class="logo" aria-hidden="true">●</span>
-      <div>
-        <h1>캠퍼스 나우</h1>
-        <p>지금 이 건물에서 무슨 일이? · 한남대학교</p>
-      </div>
-    </div>
+<body data-phase="day">
+  <div id="map" aria-label="한남대학교 3D 캠퍼스 지도"></div>
+  <div class="vignette" aria-hidden="true"></div>
 
-    <div class="clock" aria-label="시간 설정">
-      <div class="days" role="radiogroup" aria-label="요일">
-        <!-- app.js가 요일 버튼을 채웁니다 -->
-      </div>
-      <div class="time-row">
-        <input id="time" type="range" min="0" max="23.5" step="0.5" aria-label="시각" />
-        <output id="time-label">--:--</output>
-        <button id="now-btn" class="ghost" type="button">지금</button>
-      </div>
+  <!-- 타이틀 + 시계 -->
+  <header class="hud plate">
+    <div class="title-row">
+      <h1>캠퍼스 나우</h1>
+      <span class="school">한남대학교</span>
     </div>
+    <div class="clock-row">
+      <span id="phase-icon" class="phase-icon" aria-hidden="true">☀</span>
+      <output id="clock" class="clock">화 18:30</output>
+      <span id="live-pill" class="live-pill">실시간</span>
+    </div>
+    <div class="counts" aria-label="현재 건물 현황">
+      <span class="count open"><b id="c-open">0</b>열림</span>
+      <span class="count id"><b id="c-id">0</b>학생증 출입</span>
+      <span class="count noise"><b id="c-ev">0</b>행사 중</span>
+    </div>
+    <p class="proto">프로토타입: 건물 위치는 OpenStreetMap 실제 데이터, 개방 시간·행사·프로그램은 예시입니다.</p>
   </header>
 
-  <nav class="filters" aria-label="보기 필터">
-    <button class="chip active" data-filter="all" type="button">전체</button>
-    <button class="chip" data-filter="quiet" type="button">🤫 조용한 공부 공간</button>
-    <button class="chip" data-filter="walkin" type="button">🙋 바로 참여</button>
-    <button class="chip" data-filter="event" type="button">🎉 지금 행사 중</button>
-    <button class="chip" data-filter="idaccess" type="button">🔑 학생증 출입</button>
+  <!-- 보기 모드 -->
+  <nav class="hud modes" aria-label="보기 모드">
+    <button class="mode active" data-filter="all" type="button"><span class="ico">◎</span>전체</button>
+    <button class="mode" data-filter="quiet" type="button"><span class="ico">🤫</span>조용한 공부 공간</button>
+    <button class="mode" data-filter="walkin" type="button"><span class="ico quest">!</span>바로 참여</button>
+    <button class="mode" data-filter="event" type="button"><span class="ico">🔊</span>지금 행사 중</button>
+    <button class="mode" data-filter="idaccess" type="button"><span class="ico">🔑</span>학생증 출입</button>
   </nav>
 
-  <main class="layout">
-    <div id="map" aria-label="한남대학교 캠퍼스 지도"></div>
+  <!-- 정보 패널 -->
+  <aside id="panel" class="hud panel" aria-live="polite">
+    <button class="sheet-handle" id="sheet-handle" type="button" aria-label="패널 펼치기 또는 접기"></button>
+    <div id="panel-body"></div>
+  </aside>
 
-    <aside id="panel" class="panel" aria-live="polite">
-      <button class="sheet-handle" id="sheet-handle" type="button" aria-label="패널 펼치기/접기"></button>
-      <div id="panel-body"></div>
-    </aside>
-
-    <div class="legend" aria-label="범례">
-      <span><i class="dot open"></i>열림</span>
-      <span><i class="dot id"></i>학생증 출입</span>
-      <span><i class="dot closed"></i>닫힘</span>
-      <span><i class="dot dorm"></i>생활관(거주자)</span>
-      <span><i class="dot noise"></i>소음 행사</span>
+  <!-- 타임라인 -->
+  <section class="hud timeline" aria-label="시간 설정">
+    <div class="days" role="radiogroup" aria-label="요일"></div>
+    <div class="scrub">
+      <input id="time" type="range" min="0" max="23.5" step="0.5" aria-label="시각" />
+      <div class="ticks" aria-hidden="true"><span>0시</span><span>6시</span><span>12시</span><span>18시</span><span>24시</span></div>
     </div>
-  </main>
+    <button id="now-btn" class="now-btn" type="button">지금으로</button>
+  </section>
 
-  <div class="proto-note" role="note">
-    프로토타입 · 건물 위치는 OpenStreetMap 실제 데이터, <b>개방 시간·행사·프로그램은 예시 데이터</b>입니다.
+  <!-- 범례 -->
+  <div class="hud legend" aria-label="범례">
+    <span><i class="sw open"></i>열림</span>
+    <span><i class="sw id"></i>학생증 출입</span>
+    <span><i class="sw closed"></i>닫힘</span>
+    <span><i class="sw dorm"></i>생활관</span>
+    <span><i class="sw ring"></i>소음 행사</span>
+    <span><i class="sw quest">!</i>신청 없이 참여</span>
   </div>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.js"></script>
   <script src="geo.js"></script>
   <script src="data.js"></script>
   <script src="app.js"></script>
