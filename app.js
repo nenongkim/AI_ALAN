@@ -261,18 +261,28 @@
     return { code: "closed", text: `닫혀 있어요${nx ? ` · ${nx}` : ""}` };
   }
 
+  // 행사 카드: 왼쪽은 시간표(시작·끝·진행 정도), 오른쪽은 내용. 색 막대 대신 정보로 구분
   function eventCard(e, { clickable = false, showBuilding = false } = {}) {
     const p = phase(e, state.time);
     const tag = clickable ? "button" : "div";
-    const cls = ["card", p === "done" ? "done" : "", e.walkIn && p !== "done" ? "quest-card" : "", p === "live" && e.noise === "high" ? "loud-card" : ""].join(" ");
-    return `<${tag} class="${cls}" ${clickable ? `type="button" data-goto="${esc(e.b)}"` : ""}>
-      <div class="t">${esc(e.title)}</div>
-      <div class="m">${fmt(e.start)} – ${fmt(e.end)} · ${showBuilding ? `${esc(e.b)} ` : ""}${esc(e.room)}</div>
-      <div class="d">${esc(e.desc)}</div>
-      <div class="tags">
-        ${{ live: '<span class="tag live">진행 중</span>', soon: '<span class="tag soon">예정</span>', done: '<span class="tag">끝남</span>' }[p]}
-        ${e.walkIn ? '<span class="tag walkin">신청 없이 참여</span>' : '<span class="tag apply">사전 신청 필요</span>'}
-        <span class="tag n-${e.noise}">${NOISE_LABEL[e.noise]}</span>
+    const mins = Math.round((e.start - state.time) * 60);
+    const phaseText = p === "live" ? "진행 중" : p === "done" ? "끝남" : mins <= 60 ? `${mins}분 뒤` : "예정";
+    const pct = p === "live" ? Math.round(((state.time - e.start) / (e.end - e.start)) * 100) : p === "done" ? 100 : 0;
+    return `<${tag} class="card ev ${p}" ${clickable ? `type="button" data-goto="${esc(e.b)}"` : ""}>
+      <div class="ev-time">
+        <b>${fmt(e.start)}</b><span>${fmt(e.end)}</span>
+        <em class="ph">${phaseText}</em>
+        ${p === "live" ? `<div class="mini" role="img" aria-label="${pct}% 진행"><i style="width:${Math.max(pct, 6)}%"></i></div>` : ""}
+      </div>
+      <div class="ev-body">
+        <div class="t">${e.walkIn && p !== "done" ? '<i class="qd" aria-hidden="true"><span>!</span></i>' : ""}${esc(e.title)}</div>
+        <div class="m">${showBuilding ? `${esc(e.b)} ` : ""}${esc(e.room)}</div>
+        <div class="d">${esc(e.desc)}</div>
+        <div class="ev-meta">
+          <span class="meter n-${e.noise}" role="img" aria-label="소음 ${NOISE_LABEL[e.noise]}"><i></i><i></i><i></i></span>${NOISE_LABEL[e.noise]}
+          <span class="dot" aria-hidden="true"></span>
+          <span class="${e.walkIn ? "walk" : "apply"}">${e.walkIn ? "신청 없이 참여" : "사전 신청 필요"}</span>
+        </div>
       </div>
     </${tag}>`;
   }
