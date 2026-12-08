@@ -51,7 +51,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
 /* ── 타이틀 판 ─────────────────────── */
 .plate { top: 18px; left: 18px; width: 300px; border-radius: var(--r-lg); padding: 16px 18px 14px; }
-.title-row { display: flex; align-items: baseline; gap: 8px; }
+.title-row { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; }
 .plate h1 { margin: 0; font-family: var(--display); font-weight: 400; font-size: 30px; letter-spacing: -0.01em; line-height: 1; }
 .school { font-size: 13px; color: var(--muted); }
 .clock-row { display: flex; align-items: center; gap: 10px; margin-top: 12px; }

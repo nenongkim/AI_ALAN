@@ -1,4 +1,4 @@
-/* 캠퍼스 나우 — 3D 디오라마 프로토타입
+/* 열렸남? — 한남대 3D 캠퍼스 상태 지도 프로토타입
  * 지도·건물 위치: geo.js (OpenStreetMap) / 운영 정보: data.js (예시 데이터)
  * 렌더링: MapLibre GL JS (배경 지도 타일 없이 캠퍼스 데이터만으로 그림)
  */
@@ -296,28 +296,28 @@
     let html = `<p class="kicker">${whenText()}</p>`;
 
     if (state.filter === "all") {
-      html += `<h2>캠퍼스 지금 상황</h2><p class="sub">건물을 누르면 열림 여부와 행사, 공부하기 좋은지 알려 드려요.</p>
+      html += `<h2>지금 캠퍼스, 열렸남?</h2><p class="sub">건물을 누르면 열림 여부와 행사, 공부하기 좋은지 알려 드려요.</p>
         <h3>지금 열리는 행사</h3>${live.length ? live.map((e) => eventCard(e, { clickable: true, showBuilding: true })).join("") : '<p class="empty">지금 열리는 행사가 없어요.</p>'}
         <h3>오늘 신청 없이 갈 수 있는 프로그램</h3>${walkins.length ? walkins.map((e) => eventCard(e, { clickable: true, showBuilding: true })).join("") : '<p class="empty">오늘 남은 프로그램이 없어요.</p>'}
         <h3>건물 목록</h3>${buildingList(names)}`;
     } else if (state.filter === "quiet") {
       const list = nonDorm.map((n) => ({ n, q: quietCheck(n) })).filter((x) => x.q.ok);
-      html += `<h2>조용한 공부 공간</h2><p class="sub">지금 들어갈 수 있고, 소란스러운 행사가 없는 건물이에요.</p><h3>추천 ${list.length}곳</h3>`;
+      html += `<h2>조용하남?</h2><p class="sub">지금 들어갈 수 있고, 소란스러운 행사가 없는 공부 공간이에요.</p><h3>추천 ${list.length}곳</h3>`;
       html += list.length ? list.map(({ n, q }) => `<button class="card" type="button" data-goto="${esc(n)}">
           <div class="t">${esc(n)}</div><div class="m">${esc(META[n].study)}</div>
           <div class="d">${q.warn ? "⚠️ " : ""}${esc(q.reason)}</div>
           <div class="tags"><span class="tag ${statusAt(n, state.day, state.time).code === "open" ? "n-low" : "walkin"}">${esc(statusInfo(n).text)}</span></div>
         </button>`).join("") : '<p class="empty">지금은 조건에 맞는 곳이 없어요. 아래 타임라인에서 시간을 바꿔 보세요.</p>';
     } else if (state.filter === "walkin") {
-      html += `<h2>바로 참여</h2><p class="sub">${DAY_NAMES[state.day]}요일에 사전 신청 없이 갈 수 있는 프로그램이에요. 지도에서 노란 느낌표가 떠 있는 건물이에요.</p><h3>${walkins.length}개</h3>`;
+      html += `<h2>그냥 가도 되남?</h2><p class="sub">${DAY_NAMES[state.day]}요일에 사전 신청 없이 갈 수 있는 프로그램이에요. 지도에서 노란 느낌표가 떠 있는 건물이에요.</p><h3>${walkins.length}개</h3>`;
       html += walkins.length ? walkins.map((e) => eventCard(e, { clickable: true, showBuilding: true })).join("") : '<p class="empty">오늘 남은 프로그램이 없어요.</p>';
     } else if (state.filter === "event") {
-      html += `<h2>지금 행사 중</h2><p class="sub">행사가 열리는 건물은 소란스러울 수 있어요. 빨간 파동이 소음 범위예요.</p><h3>${live.length}개</h3>`;
+      html += `<h2>시끄럽남?</h2><p class="sub">행사가 열리는 건물은 소란스러울 수 있어요. 빨간 파동이 소음 범위예요.</p><h3>${live.length}개</h3>`;
       html += live.length ? live.map((e) => eventCard(e, { clickable: true, showBuilding: true })).join("") : '<p class="empty">지금 열리는 행사가 없어요.</p>';
     } else if (state.filter === "idaccess") {
       const k = dayKey(state.day);
       const list = nonDorm.filter((n) => META[n].idAccess && META[n].idAccess[k]);
-      html += `<h2>학생증 출입</h2><p class="sub">${DAY_NAMES[state.day]}요일에 개방 시간이 아니어도 학생증으로 들어갈 수 있는 건물이에요.</p><h3>${list.length}곳</h3>`;
+      html += `<h2>학생증으로 열리남?</h2><p class="sub">${DAY_NAMES[state.day]}요일에 개방 시간이 아니어도 학생증으로 들어갈 수 있는 건물이에요.</p><h3>${list.length}곳</h3>`;
       html += list.map((n) => `<button class="card" type="button" data-goto="${esc(n)}">
           <div class="t">${esc(n)}</div>
           <div class="m">개방 ${range(META[n].hours[k])}</div><div class="m">학생증 ${range(META[n].idAccess[k])}</div>
