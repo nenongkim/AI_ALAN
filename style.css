@@ -372,3 +372,12 @@ button.card.ev:hover .ev-time { background: rgba(255,255,255,.07); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* 건물 카드: 행사 카드와 같은 티켓, 왼쪽 칸 색은 건물 상태 */
+.bcard.open .ev-time .ph { color: var(--open); }
+.bcard.open .ev-time .mini i { background: var(--open); }
+.bcard.id .ev-time .ph { color: var(--id); }
+.bcard.id .ev-time .mini i { background: var(--id); }
+.bcard.closed .ev-time .ph { color: #b4c0cc; }
+.bcard.closed .ev-time b { color: var(--dim); }
+.bcard .ev-time span { font-size: 11.5px; }

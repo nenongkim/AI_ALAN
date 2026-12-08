@@ -287,6 +287,34 @@
     </${tag}>`;
   }
 
+  // 건물 카드: 행사 카드와 같은 티켓 모양. 왼쪽 칸은 지금 상태와 남은 시간
+  function buildingCard(name, { line = "", note = "" } = {}) {
+    const m = META[name], s = statusAt(name, state.day, state.time), k = dayKey(state.day);
+    const range0 = s.code === "open" ? m.hours[k] : s.code === "id" ? m.idAccess[k] : null;
+    const left = range0 ? Math.max(0, Math.round(((range0[1] - state.time) / (range0[1] - range0[0])) * 100)) : 0;
+    const label = { open: "열림", id: "학생증", closed: "닫힘", dorm: "거주자" }[s.code];
+    const top = loudest(liveEvents(name));
+    const nx = s.code === "closed" ? nextOpening(name, state.day, state.time) : null;
+    return `<button class="card ev bcard ${s.code}" type="button" data-goto="${esc(name)}">
+      <div class="ev-time">
+        ${range0 ? `<b>${fmtEnd(range0[1])}</b><span>까지</span>` : `<b>–</b><span>&nbsp;</span>`}
+        <em class="ph">${label}</em>
+        ${range0 ? `<div class="mini" role="img" aria-label="남은 시간 ${left}%"><i style="width:${Math.max(left, 6)}%"></i></div>` : ""}
+      </div>
+      <div class="ev-body">
+        <div class="t">${esc(name)}</div>
+        ${line ? `<div class="m">${esc(line)}</div>` : ""}
+        ${note ? `<div class="d">${esc(note)}</div>` : ""}
+        ${nx ? `<div class="d">${esc(nx)}</div>` : ""}
+        <div class="ev-meta">
+          <span class="meter ${top ? "n-" + top.noise : ""}" role="img" aria-label="${top ? "소음 " + NOISE_LABEL[top.noise] : "행사 없음"}"><i></i><i></i><i></i></span>${top ? NOISE_LABEL[top.noise] : "행사 없음"}
+          <span class="dot" aria-hidden="true"></span>
+          <span>${TYPE_LABEL[m.type]}</span>
+        </div>
+      </div>
+    </button>`;
+  }
+
   const whenText = () => (state.live ? `지금, ${DAY_NAMES[state.day]}요일 ${fmt(state.time)}` : `${DAY_NAMES[state.day]}요일 ${fmt(state.time)}로 시간 이동 중`);
 
   function buildingList(names) {
@@ -313,11 +341,7 @@
     } else if (state.filter === "quiet") {
       const list = nonDorm.map((n) => ({ n, q: quietCheck(n) })).filter((x) => x.q.ok);
       html += `<h2>조용하남?</h2><p class="sub">지금 들어갈 수 있고, 소란스러운 행사가 없는 공부 공간이에요.</p><h3>추천 ${list.length}곳</h3>`;
-      html += list.length ? list.map(({ n, q }) => `<button class="card" type="button" data-goto="${esc(n)}">
-          <div class="t">${esc(n)}</div><div class="m">${esc(META[n].study)}</div>
-          <div class="d">${q.warn ? "⚠️ " : ""}${esc(q.reason)}</div>
-          <div class="tags"><span class="tag ${statusAt(n, state.day, state.time).code === "open" ? "n-low" : "walkin"}">${esc(statusInfo(n).text)}</span></div>
-        </button>`).join("") : '<p class="empty">지금은 조건에 맞는 곳이 없어요. 아래 타임라인에서 시간을 바꿔 보세요.</p>';
+      html += list.length ? list.map(({ n, q }) => buildingCard(n, { line: META[n].study, note: (q.warn ? "⚠️ " : "") + q.reason })).join("") : '<p class="empty">지금은 조건에 맞는 곳이 없어요. 아래 타임라인에서 시간을 바꿔 보세요.</p>';
     } else if (state.filter === "walkin") {
       html += `<h2>그냥 가도 되남?</h2><p class="sub">${DAY_NAMES[state.day]}요일에 사전 신청 없이 갈 수 있는 프로그램이에요. 지도에서 노란 느낌표가 떠 있는 건물이에요.</p><h3>${walkins.length}개</h3>`;
       html += walkins.length ? walkins.map((e) => eventCard(e, { clickable: true, showBuilding: true })).join("") : '<p class="empty">오늘 남은 프로그램이 없어요.</p>';
@@ -328,10 +352,7 @@
       const k = dayKey(state.day);
       const list = nonDorm.filter((n) => META[n].idAccess && META[n].idAccess[k]);
       html += `<h2>학생증으로 열리남?</h2><p class="sub">${DAY_NAMES[state.day]}요일에 개방 시간이 아니어도 학생증으로 들어갈 수 있는 건물이에요.</p><h3>${list.length}곳</h3>`;
-      html += list.map((n) => `<button class="card" type="button" data-goto="${esc(n)}">
-          <div class="t">${esc(n)}</div>
-          <div class="m">개방 ${range(META[n].hours[k])}</div><div class="m">학생증 ${range(META[n].idAccess[k])}</div>
-          <div class="tags"><span class="tag">${esc(statusInfo(n).text)}</span></div></button>`).join("") || '<p class="empty">이 요일에는 학생증으로 들어갈 수 있는 건물이 없어요.</p>';
+      html += list.map((n) => buildingCard(n, { line: `개방 ${range(META[n].hours[k])}`, note: `학생증 출입 ${range(META[n].idAccess[k])}` })).join("") || '<p class="empty">이 요일에는 학생증으로 들어갈 수 있는 건물이 없어요.</p>';
     }
     return html;
   }
