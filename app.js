@@ -498,6 +498,81 @@
     clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), 2200);
   }
 
+  // ── 첫 방문 안내: 보기 모드 → 요일·시각, 두 단계 말풍선 ──
+  // 한 번 닫으면 다시 뜨지 않음. 주소 끝에 ?guide 를 붙이면 다시 볼 수 있음.
+  const COACH_KEY = "cn-coach-done";
+  const COACH_STEPS = [
+    {
+      target: () => document.querySelector(".modes"),
+      point: () => document.querySelector('.mode[data-filter="quiet"]'),
+      title: "원하는 것만 골라 보기",
+      text: "‘조용한 공부 공간’을 누르면 지금 공부하기 좋은 건물만 지도에 남아요. ‘바로 참여’는 신청 없이 갈 수 있는 프로그램이에요.",
+    },
+    {
+      target: () => document.querySelector(".timeline"),
+      point: () => document.getElementById("time"),
+      title: "다른 시간도 미리 보기",
+      text: "요일을 고르고 막대를 밀어 보세요. 주말 저녁에 어디가 열려 있는지 바로 보여요.",
+    },
+  ];
+  const $coach = document.getElementById("coach");
+  let coachStep = -1;
+  const coachSeen = () => { try { return localStorage.getItem(COACH_KEY) === "1"; } catch { return false; } };
+
+  function placeCoach() {
+    if (coachStep < 0) return;
+    const s = COACH_STEPS[coachStep];
+    const box = s.target().getBoundingClientRect();
+    const pt = s.point().getBoundingClientRect();
+    const w = $coach.offsetWidth, h = $coach.offsetHeight, gap = 14, pad = 10;
+    const cx = pt.left + pt.width / 2;
+    const left = Math.max(pad, Math.min(innerWidth - w - pad, cx - w / 2));
+    const below = box.top + box.height / 2 < innerHeight / 2;
+    $coach.dataset.side = below ? "below" : "above";
+    $coach.style.left = left + "px";
+    $coach.style.top = (below ? box.bottom + gap : box.top - h - gap) + "px";
+    $coach.style.setProperty("--ax", Math.max(18, Math.min(w - 18, cx - left)) + "px");
+  }
+
+  function showCoach(i) {
+    document.querySelectorAll(".coach-target").forEach((el) => el.classList.remove("coach-target"));
+    if (i >= COACH_STEPS.length) return endCoach();
+    coachStep = i;
+    const s = COACH_STEPS[i];
+    document.getElementById("coach-step").textContent = `${i + 1} / ${COACH_STEPS.length}`;
+    document.getElementById("coach-title").textContent = s.title;
+    document.getElementById("coach-text").textContent = s.text;
+    document.getElementById("coach-next").textContent = i === COACH_STEPS.length - 1 ? "시작하기" : "다음";
+    s.target().classList.add("coach-target");
+    $coach.hidden = false;
+    // 다시 그려 등장 애니메이션을 단계마다 재생
+    $coach.style.animation = "none"; void $coach.offsetWidth; $coach.style.animation = "";
+    placeCoach();
+    document.getElementById("coach-next").focus({ preventScroll: true });
+  }
+
+  function endCoach() {
+    coachStep = -1;
+    $coach.hidden = true;
+    document.querySelectorAll(".coach-target").forEach((el) => el.classList.remove("coach-target"));
+    try { localStorage.setItem(COACH_KEY, "1"); } catch {}
+  }
+
+  document.getElementById("coach-next").addEventListener("click", () => showCoach(coachStep + 1));
+  document.getElementById("coach-skip").addEventListener("click", endCoach);
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && coachStep >= 0) endCoach(); });
+  addEventListener("resize", placeCoach);
+  // 안내하는 조작부를 직접 써 보면 다음 단계로
+  document.querySelectorAll(".mode").forEach((b) => b.addEventListener("click", () => { if (coachStep === 0) showCoach(1); }));
+  document.getElementById("time").addEventListener("change", () => { if (coachStep === 1) endCoach(); });
+  $days.addEventListener("click", () => { if (coachStep === 1) setTimeout(placeCoach); });
+
+  const startCoach = () => {
+    if (new URLSearchParams(location.search).has("guide") || !coachSeen()) {
+      setTimeout(() => showCoach(0), REDUCED ? 300 : 2900); // 첫 시점 이동이 끝난 뒤
+    }
+  };
+
   setInterval(() => { if (state.live) { Object.assign(state, nowParts()); renderAll(); } }, 60000);
 
   // ── 시작: 위에서 내려다본 뒤 비스듬한 3D 시점으로 ──
@@ -508,7 +583,8 @@
     renderMap();
     requestAnimationFrame(animateRings);
     const fromHash = decodeURIComponent((location.hash.match(/#b=(.+)/) || [])[1] || "");
-    if (fromHash && idByName[fromHash]) return select(fromHash);
+    if (fromHash && idByName[fromHash]) return select(fromHash); // 건물 링크로 들어온 경우엔 안내 생략
     overview();
+    startCoach();
   });
 })();
